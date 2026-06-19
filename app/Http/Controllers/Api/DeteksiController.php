@@ -33,21 +33,33 @@ class DeteksiController extends Controller
         }
 
         $hasil = $response->json();
+        $deteksiRecord = null; 
 
-        // Simpan hasil ke database
         if (!empty($hasil['deteksi'])) {
             $deteksiTeratas = $hasil['deteksi'][0];
 
             $penyakit = Penyakit::where('nama_inggris', $deteksiTeratas['penyakit'])->first();
 
-            Deteksi::create([
+            // Simpan ke database dan masukkan ke variabel
+            $deteksiRecord = Deteksi::create([
                 'foto' => $image->store('deteksi', 'public'),
                 'hasil_deteksi' => $deteksiTeratas['penyakit'],
                 'confidence' => $deteksiTeratas['confidence'],
                 'penyakit_id' => $penyakit?->id
             ]);
         }
-
-        return response()->json($hasil);
+        $kondisiTanaman = empty($hasil['deteksi']) ? 'Padi Sehat' : 'Terinfeksi';
+        return response()->json([
+            'status' => 'success',
+            'pesan' => 'Proses deteksi berhasil',
+            'kondisi' => $kondisiTanaman, 
+            'deteksi' => $hasil['deteksi'],
+            'image_bonded' => $hasil['image_bonded'] ?? null, 
+            'data_saved' => $deteksiRecord ? [
+                'id' => $deteksiRecord->id,
+                'foto_url' => asset('storage/' . $deteksiRecord->foto),
+                'saved_at' => $deteksiRecord->created_at
+            ] : null 
+        ]);
     }
 }
